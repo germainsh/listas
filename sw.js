@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Al cambiar cualquier archivo hay que subir el número de VERSION.
-const PREFIJO = 'listas-', VERSION = PREFIJO + '2';
+const PREFIJO = 'listas-', VERSION = PREFIJO + '3';
 const ARCHIVOS = ['./', 'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', e => {

@@ -60,6 +60,21 @@ h1{font-size:32px; line-height:1.1; font-weight:800; letter-spacing:-.02em}
 .aviso{background:var(--tarjeta); border-radius:14px; padding:14px 16px; margin-bottom:12px; font-size:15px}
 .aviso button{font-weight:700; text-decoration:underline; min-height:44px; display:block}
 
+.trio{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:8px}
+.trio button{min-height:48px; padding:4px; border-radius:12px; background:var(--hueco); font-size:14px; line-height:1.15; font-weight:600}
+.trio button:disabled{opacity:.45; cursor:default}
+
+/* Agregar desde el inicio */
+#hojaAgregar .hoja{display:flex; flex-direction:column; max-height:100%; padding:14px 14px calc(12px + env(safe-area-inset-bottom))}
+.teclado #hojaAgregar .hoja{padding-bottom:10px}
+#hojaAgregar input{flex:none; width:100%; height:52px; padding:0 16px; background:var(--tarjeta); border-radius:14px}
+#hojaAgregar p{flex:none; margin:12px 4px 8px; font-weight:700}
+.destinos{min-height:0; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.destinos button{min-height:50px; padding:6px 12px; border-radius:12px; background:var(--c); color:#1d1c1a; font-weight:700; line-height:1.2; text-align:left; overflow-wrap:anywhere}
+.destinos .otra{background:var(--hueco); color:var(--tinta)}
+#hojaAgregar .segundo{flex:none; margin-top:4px}
+.teclado #hojaAgregar .segundo{display:none}
+
 /* Lista abierta */
 #detalle{background:var(--c)}
 #detalle .cabeza{max-width:none; background:var(--c); color:#1d1c1a; padding-top:env(safe-area-inset-top)}
@@ -104,7 +119,7 @@ h1{font-size:32px; line-height:1.1; font-weight:800; letter-spacing:-.02em}
 #mensaje{position:fixed; left:14px; right:14px; bottom:calc(var(--sobrepie,84px) + env(safe-area-inset-bottom)); max-width:592px; margin:0 auto; z-index:9;
   background:#1d1c1a; color:#fff; border-radius:14px; min-height:52px; display:flex; align-items:center; padding:4px 6px 4px 16px; box-shadow:0 0 0 1px rgba(255,255,255,.16),0 8px 24px rgba(0,0,0,.25)}
 #mensaje span{flex:1; padding:8px 0; font-size:15px}
-.velo{position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:10; background:rgba(0,0,0,.5); display:flex; align-items:flex-end}
+.velo{position:fixed; top:0; right:0; left:0; height:100%; z-index:10; background:rgba(0,0,0,.5); box-shadow:0 0 0 100vh rgba(0,0,0,.5); display:flex; align-items:flex-end}
 .hoja{width:100%; max-width:620px; margin:0 auto; background:var(--fondo); border-radius:20px 20px 0 0; padding:20px 16px calc(14px + env(safe-area-inset-bottom))}
 .hoja p{margin:0 4px 16px} .hoja .segundo{display:block; width:100%}
 .hoja .principal+.principal{margin-top:8px; background:var(--hueco); color:var(--tinta)}
@@ -117,13 +132,20 @@ h1{font-size:32px; line-height:1.1; font-weight:800; letter-spacing:-.02em}
   <div class="rollo">
     <div class="aviso" id="instalar" hidden></div>
     <div id="listas"></div>
-    <p class="vacio" id="sinListas" hidden>Todavía no hay listas. Crea la primera con el botón de abajo.</p>
+    <p class="vacio" id="sinListas" hidden>Todavía no hay listas. Crea la primera con «Nueva lista».</p>
     <div class="respaldo">
       <button class="texto" id="exportar">Guardar respaldo</button>
       <button class="texto" id="importar">Cargar respaldo</button>
     </div>
   </div>
-  <div class="pie"><button class="principal" id="nueva">Nueva lista</button></div>
+  <div class="pie">
+    <div class="trio">
+      <button id="nueva">Nueva lista</button>
+      <button id="expandir">Expandir todas</button>
+      <button id="contraer">Contraer todas</button>
+    </div>
+    <button class="principal" id="agregarInicio">Agregar tarea</button>
+  </div>
 </section>
 
 <section class="pantalla" id="detalle" hidden>
@@ -149,6 +171,13 @@ h1{font-size:32px; line-height:1.1; font-weight:800; letter-spacing:-.02em}
 </section>
 
 <div id="mensaje" role="status" hidden><span></span><button class="texto">Deshacer</button></div>
+
+<div class="velo" id="hojaAgregar" hidden><div class="hoja" role="dialog" aria-modal="true" aria-label="Agregar tarea">
+  <input id="tareaInicio" type="text" placeholder="Agregar tarea" aria-label="Agregar tarea" enterkeyhint="done" autocomplete="off" autocapitalize="sentences">
+  <p id="preguntaLista" role="status"></p>
+  <div class="destinos" id="destinos"></div>
+  <button class="texto segundo" id="agrCancelar">Cancelar</button>
+</div></div>
 
 <div class="velo" id="hojaImportar" hidden><div class="hoja" role="dialog" aria-modal="true" aria-label="Cargar respaldo">
   <p id="textoImportar"></p>
@@ -230,7 +259,7 @@ function pintar(){
   $('inicio').hidden = !!l; $('detalle').hidden = !l;
   if(l) pintarDetalle(l); else pintarInicio();
   const oscuro = matchMedia('(prefers-color-scheme:dark)').matches;
-  document.body.style.setProperty('--sobrepie', !l ? '84px' : editando ? '14px' : '134px');
+  document.body.style.setProperty('--sobrepie', !l ? '140px' : editando ? '14px' : '134px');
   document.querySelector('meta[name=theme-color]').content = l ? l.color : oscuro ? '#161513' : '#f3f2ef';
   document.body.style.background = l && !oscuro ? l.color : '';
 }
@@ -248,7 +277,7 @@ function pintarInicio(){
     else if(l.tareas.length){
       const dentro = crear('div','dentro'), plegar = boton('plegar', FLECHA, 'Tareas de '+nombreDe(l));
       const ver = () => { dentro.hidden = contraidas.has(l.id); plegar.setAttribute('aria-expanded', !dentro.hidden); };
-      plegar.onclick = () => { contraer(l.id, !contraidas.has(l.id)); ver(); };
+      plegar.onclick = () => { contraer(l.id, !contraidas.has(l.id)); ver(); revisarPlegado(); };
       l.tareas.forEach(t => dentro.append(tarjeta(t, contar)));
       ver(); tapa.append(plegar); fila.append(dentro);
     }
@@ -258,6 +287,12 @@ function pintarInicio(){
   $('ordenar').hidden = datos.listas.length < 2;
   $('ordenar').textContent = ordenando ? 'Listo' : 'Ordenar';
   $('exportar').hidden = !datos.listas.length;
+  revisarPlegado();
+}
+function revisarPlegado(){              // apaga el botón que no haría nada
+  const conTareas = ordenando ? [] : datos.listas.filter(l => l.tareas.length);
+  $('expandir').disabled = !conTareas.some(l => contraidas.has(l.id));
+  $('contraer').disabled = !conTareas.some(l => !contraidas.has(l.id));
 }
 function pintarDetalle(l){
   $('detalle').style.setProperty('--c', l.color);
@@ -322,7 +357,7 @@ function alNavegar(){
   datos.listas = datos.listas.filter(x => x === l || x.nombre.trim() || x.tareas.length);
   if(datos.listas.length !== n) guardar();
   if(!l){ editando = false; vineDeInicio = false; }
-  $('nuevaTarea').value = '';
+  $('nuevaTarea').value = ''; $('hojaAgregar').hidden = true;
   pintar();
   if(l) $('detalle').querySelector('.rollo').scrollTop = 0; else rolloInicio.scrollTop = alturaInicio;
 }
@@ -333,16 +368,61 @@ let recienCreada = false;
 $('volver').onclick = irAInicio;
 $('ordenar').onclick = () => { ordenando = !ordenando; pintar(); };
 $('editar').onclick = () => { editando = !editando; cerrarAviso(); pintar(); };
-$('nueva').onclick = () => {
+function crearLista(texto){
   const usados = datos.listas.map(l => l.color);
   const veces = c => usados.filter(u => u===c).length;
   const color = COLORES.map(c => c[1]).reduce((a,b) => veces(b) < veces(a) ? b : a);
-  const l = {id:nuevoId(), nombre:'', color, tareas:[]};
+  const l = {id:nuevoId(), nombre:'', color, tareas: texto ? [{id:nuevoId(), texto, hecha:false}] : []};
   datos.listas.push(l); guardar();
   ordenando = false; editando = true; recienCreada = true; cerrarAviso();
-  abrirLista(l.id); pintar();
+  if(location.hash === '#agregar'){ $('hojaAgregar').hidden = true; vineDeInicio = true; location.replace('#'+l.id); }
+  else abrirLista(l.id);
+  pintar();
   $('nombre').focus();                // aquí mismo, para que el iPhone abra el teclado
+}
+$('nueva').onclick = () => crearLista();
+const plegarTodas = si => { datos.listas.forEach(l => contraer(l.id, si)); rolloInicio.scrollTop = 0; pintar(); };
+$('expandir').onclick = () => plegarTodas(false);
+$('contraer').onclick = () => plegarTodas(true);
+
+/* Agregar una tarea desde el inicio: se escribe y se toca la lista de destino */
+const preguntar = t => { $('preguntaLista').textContent = t; };
+$('agregarInicio').onclick = () => {
+  alturaInicio = rolloInicio.scrollTop; cerrarAviso();
+  history.pushState(null, '', '#agregar');      // así "atrás" en Android cierra la hoja
+  $('tareaInicio').value = ''; preguntar(datos.listas.length ? '¿A qué lista va?' : 'Todavía no hay listas');
+  const caja = $('destinos'); caja.textContent = '';
+  const destino = (clase, nombre, alElegir) => {
+    const b = crear('button', clase, nombre);
+    b.onclick = () => {
+      const texto = $('tareaInicio').value.trim();
+      if(!texto){ preguntar('Primero escribe la tarea'); $('tareaInicio').focus(); return; }
+      alElegir(texto);
+    };
+    caja.append(b); return b;
+  };
+  datos.listas.forEach(l => destino('', nombreDe(l), texto => agregarDesdeInicio(l, texto)).style.setProperty('--c', l.color));
+  destino('otra', '+ Nueva lista', crearLista);
+  $('hojaAgregar').hidden = false; caja.scrollTop = 0;
+  $('tareaInicio').focus();
 };
+function agregarDesdeInicio(l, texto){
+  const antes = foto();
+  l.tareas.push({id:nuevoId(), texto, hecha:false}); guardar();
+  $('tareaInicio').blur(); $('hojaAgregar').hidden = true; history.back(); pintar();
+  avisar('Agregada a «'+nombreDe(l)+'»', antes);
+}
+$('tareaInicio').onkeydown = e => {
+  if(e.key === 'Escape') return history.back();
+  if(e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  const texto = $('tareaInicio').value.trim();
+  if(texto && datos.listas.length === 1) agregarDesdeInicio(datos.listas[0], texto);
+  else $('tareaInicio').blur();                 // sin teclado se ven todas las listas
+};
+$('tareaInicio').oninput = () => { if(datos.listas.length) preguntar('¿A qué lista va?'); };
+$('agrCancelar').onclick = () => history.back();
+$('hojaAgregar').onclick = e => { if(e.target === $('hojaAgregar')) history.back(); };
 $('nombre').oninput = () => { const l = actual(); if(l){ l.nombre = $('nombre').value; guardar(); } };
 $('nombre').onkeydown = e => {
   if(e.key!=='Enter' || e.isComposing) return;
@@ -473,7 +553,7 @@ if(window.visualViewport){
   const medir = () => {
     const alto = Math.max(innerHeight, document.documentElement.clientHeight);
     const teclado = alto - vv.height > 120 && vv.scale < 1.05;
-    ['inicio','detalle'].forEach(id => { $(id).style.height = teclado ? vv.height+'px' : ''; $(id).style.top = teclado ? vv.offsetTop+'px' : ''; });
+    ['hojaAgregar','detalle'].forEach(id => { $(id).style.height = teclado ? vv.height+'px' : ''; $(id).style.top = teclado ? vv.offsetTop+'px' : ''; });
     $('mensaje').style.bottom = teclado ? (alto - vv.height - vv.offsetTop + 76)+'px' : '';
     $('pieTareas').style.display = teclado ? 'none' : '';
     document.body.classList.toggle('teclado', teclado);
