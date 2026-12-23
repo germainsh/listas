@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Listas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f2ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Listas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<style>
+:root{
+  --tinta:#1d1c1a; --suave:#65625c; --fondo:#f3f2ef; --tarjeta:#fff; --hueco:#e6e4de;
+  --c:#8cc0f5; --sobre:#1d1c1a;
+}
+@media (prefers-color-scheme:dark){
+  :root{--tinta:#f2f0ec; --suave:#a8a49c; --fondo:#161513; --tarjeta:#262421; --hueco:#34312d; --sobre:#f2f0ec}
+}
+*{box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%; overflow:hidden; background:var(--fondo); overscroll-behavior:none}
+body{font:17px/1.35 -apple-system,system-ui,Roboto,sans-serif; color:var(--tinta); -webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit; color:inherit; border:0; background:none; border-radius:0; padding:0}
+button{cursor:pointer; -webkit-user-select:none; user-select:none; touch-action:manipulation}
+input,textarea{outline:none; -webkit-appearance:none; appearance:none}
+:focus-visible{outline:3px solid var(--tinta); outline-offset:2px}
+input:focus-visible,textarea:focus-visible{outline:none}
+
+.pantalla{position:fixed; left:0; right:0; top:0; height:100%; display:flex; flex-direction:column;
+  padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right)}
+.pantalla>*{width:100%; max-width:620px; margin-left:auto; margin-right:auto}
+.rollo{flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:6px 14px 20px}
+.texto{min-height:44px; padding:0 12px; font-weight:600}
+.principal{display:block; width:100%; min-height:54px; border-radius:14px; font-weight:700; background:var(--tinta); color:var(--fondo)}
+.pie{padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+
+/* Inicio */
+#inicio header{display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top)) 6px 8px 18px}
+h1{font-size:32px; line-height:1.1; font-weight:800; letter-spacing:-.02em}
+.lista{display:flex; align-items:stretch; background:var(--c); color:#1d1c1a; border-radius:16px; margin-bottom:10px; min-height:76px}
+.lista .abrir{flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:14px; text-align:left; padding:14px 18px}
+.lista .nombre{font-size:21px; line-height:1.2; font-weight:700; overflow-wrap:anywhere}
+.lista .cuenta{flex:none; font-variant-numeric:tabular-nums}
+.vacio{color:var(--suave); text-align:center; padding:56px 24px}
+.respaldo{display:flex; justify-content:center; flex-wrap:wrap; padding-top:10px; color:var(--suave)}
+.respaldo .texto{font-weight:500; font-size:15px}
+.aviso{background:var(--tarjeta); border-radius:14px; padding:14px 16px; margin-bottom:12px; font-size:15px}
+.aviso button{font-weight:700; text-decoration:underline; min-height:44px; display:block}
+
+/* Lista abierta */
+#detalle{background:var(--c)}
+#detalle .cabeza{max-width:none; background:var(--c); color:#1d1c1a; padding-top:env(safe-area-inset-top)}
+.cabeza>div{max-width:620px; margin:0 auto; display:flex; align-items:center; min-height:56px; padding:0 4px}
+.cabeza h2{flex:1; min-width:0; text-align:center; font-size:20px; line-height:1.2; font-weight:800; padding:8px 0; overflow-wrap:anywhere}
+#volver{min-width:76px; text-align:left} #editar{min-width:76px; text-align:right}
+.alta{padding:10px 14px 6px}
+.alta form{display:flex; background:var(--tarjeta); border-radius:14px; overflow:hidden}
+.alta input{flex:1; min-width:0; height:52px; padding:0 16px}
+::placeholder{color:var(--suave); opacity:1}
+.alta button{width:56px; font-size:28px; line-height:1; font-weight:500}
+.tarea{display:flex; align-items:center; width:100%; text-align:left; background:var(--tarjeta); border-radius:14px; margin-bottom:8px; min-height:56px; padding:12px 16px; gap:14px}
+.tarea .que{flex:1; min-width:0; overflow-wrap:anywhere}
+.caja{flex:none; width:26px; height:26px; border-radius:8px; border:2px solid var(--suave); display:grid; place-items:center}
+.caja svg{width:16px; height:16px; opacity:0}
+.tarea[aria-checked=true] .caja{background:var(--c); border-color:var(--c); color:#1d1c1a}
+.tarea[aria-checked=true] .caja svg{opacity:1}
+.tarea[aria-checked=true] .que{color:var(--suave); text-decoration:line-through}
+#detalle .vacio{color:var(--sobre)}
+#detalle .pie .principal{background:#1d1c1a; color:#fff}
+#detalle .pie .principal:disabled{opacity:.35; cursor:default}
+@media (prefers-color-scheme:dark){ #detalle{background:var(--fondo)} #detalle .pie .principal{background:var(--c); color:#1d1c1a} }
+
+/* Edición */
+.fila{padding:0; gap:0; align-items:stretch}
+.asa{flex:none; width:48px; display:grid; place-items:center; touch-action:none; cursor:grab; color:inherit; opacity:.65}
+.asa svg,.quitar svg{width:20px; height:20px}
+.fila textarea{flex:1; min-width:0; resize:none; overflow:hidden; padding:16px 0; display:block; line-height:1.35}
+.quitar{flex:none; width:52px; display:grid; place-items:center}
+.arrastrada{position:relative; z-index:2; box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.ajustes{background:var(--tarjeta); border-radius:14px; padding:6px 16px 14px; margin-bottom:14px}
+.ajustes input{width:100%; height:52px; font-size:20px; font-weight:700}
+.colores{display:grid; grid-template-columns:repeat(8,1fr); gap:6px}
+.colores button{aspect-ratio:1; min-height:34px; border-radius:50%; background:var(--m); color:#1d1c1a; display:grid; place-items:center}
+.colores svg{width:55%; opacity:0} .colores [aria-checked=true] svg{opacity:1}
+.borrar{display:block; margin:14px auto 0; color:var(--sobre)}
+
+/* Mensajes */
+#mensaje{position:fixed; left:14px; right:14px; bottom:calc(84px + env(safe-area-inset-bottom)); max-width:592px; margin:0 auto; z-index:9;
+  background:#1d1c1a; color:#fff; border-radius:14px; min-height:52px; display:flex; align-items:center; padding:4px 6px 4px 16px; box-shadow:0 0 0 1px rgba(255,255,255,.16),0 8px 24px rgba(0,0,0,.25)}
+#mensaje span{flex:1; padding:8px 0; font-size:15px}
+.velo{position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:10; background:rgba(0,0,0,.5); display:flex; align-items:flex-end}
+.hoja{width:100%; max-width:620px; margin:0 auto; background:var(--fondo); border-radius:20px 20px 0 0; padding:20px 16px calc(14px + env(safe-area-inset-bottom))}
+.hoja p{margin:0 4px 16px} .hoja .segundo{display:block; width:100%}
+.hoja .principal+.principal{margin-top:8px; background:var(--hueco); color:var(--tinta)}
+</style>
+</head>
+<body>
+
+<section class="pantalla" id="inicio">
+  <header><h1>Listas</h1><button class="texto" id="ordenar">Ordenar</button></header>
+  <div class="rollo">
+    <div class="aviso" id="instalar" hidden></div>
+    <div id="listas"></div>
+    <p class="vacio" id="sinListas" hidden>Todavía no hay listas. Crea la primera con el botón de abajo.</p>
+    <div class="respaldo">
+      <button class="texto" id="exportar">Guardar respaldo</button>
+      <button class="texto" id="importar">Cargar respaldo</button>
+    </div>
+  </div>
+  <div class="pie"><button class="principal" id="nueva">Nueva lista</button></div>
+</section>
+
+<section class="pantalla" id="detalle" hidden>
+  <div class="cabeza"><div>
+    <button class="texto" id="volver">Listas</button>
+    <h2 id="titulo"></h2>
+    <button class="texto" id="editar">Editar</button>
+  </div></div>
+  <div class="alta" id="alta"><form>
+    <input id="nuevaTarea" type="text" placeholder="Agregar tarea" aria-label="Agregar tarea" enterkeyhint="done" autocomplete="off" autocapitalize="sentences">
+    <button type="submit" aria-label="Agregar">+</button>
+  </form></div>
+  <div class="rollo">
+    <div class="ajustes" id="ajustes" hidden>
+      <input id="nombre" type="text" placeholder="Nombre de la lista" aria-label="Nombre de la lista" enterkeyhint="done" autocomplete="off" autocapitalize="sentences">
+      <div class="colores" id="colores" role="radiogroup" aria-label="Color de la lista"></div>
+    </div>
+    <div id="tareas"></div>
+    <p class="vacio" id="sinTareas" hidden>Escribe arriba la primera tarea.</p>
+    <button class="texto borrar" id="borrarLista" hidden>Borrar esta lista</button>
+  </div>
+  <div class="pie" id="pieTareas"><button class="principal" id="limpiar">Des-seleccionar todas</button></div>
+</section>
+
+<div id="mensaje" role="status" hidden><span></span><button class="texto">Deshacer</button></div>
+
+<div class="velo" id="hojaImportar" hidden><div class="hoja" role="dialog" aria-modal="true" aria-label="Cargar respaldo">
+  <p id="textoImportar"></p>
+  <button class="principal" id="impAgregar">Agregar a las que tengo</button>
+  <button class="principal" id="impReemplazar">Reemplazar todo</button>
+  <button class="texto segundo" id="impCancelar">Cancelar</button>
+</div></div>
+<input type="file" id="archivo" accept=".txt,.json,text/plain,application/json" hidden>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const CLAVE = 'listas.v1';
+const COLORES = [['Amarillo','#f7c948'],['Naranja','#f79d5c'],['Coral','#f5827a'],['Rosa','#f2a0c9'],
+                 ['Lila','#b9a5f0'],['Azul','#8cc0f5'],['Turquesa','#6fd0c5'],['Verde','#9bd174']];
+const trazo = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+const PALOMA = trazo('M4 12.5l5.5 5.5L20 6.5'), ASA = trazo('M4 8h16M4 16h16'), EQUIS = trazo('M6 6l12 12M18 6L6 18');
+
+/* ---------- Datos ---------- */
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+function limpiarDatos(d){            // acepta solo lo que la app entiende
+  if(!d || !Array.isArray(d.listas)) return null;
+  const vistos = new Set();
+  const id = x => { let v = typeof x==='string' && /^[a-z0-9]+$/.test(x) && !vistos.has(x) ? x : nuevoId(); vistos.add(v); return v; };
+  return {listas: d.listas.filter(l => l && typeof l==='object').map(l => ({
+    id: id(l.id),
+    nombre: String(l.nombre || ''),
+    color: COLORES.some(c => c[1]===l.color) ? l.color : COLORES[0][1],
+    tareas: (Array.isArray(l.tareas) ? l.tareas : []).filter(t => t && t.texto).map(t => ({id:id(t.id), texto:String(t.texto), hecha:!!t.hecha}))
+  }))};
+}
+function leer(){
+  let crudo = null;
+  try{ crudo = localStorage.getItem(CLAVE); const d = limpiarDatos(JSON.parse(crudo)); if(d) return d; }catch(e){}
+  if(crudo) try{ localStorage.setItem(CLAVE+'.danado', crudo); }catch(e){}
+  return {listas:[]};
+}
+let datos = leer(), editando = false, ordenando = false, vineDeInicio = false;
+function guardar(){
+  try{ localStorage.setItem(CLAVE, JSON.stringify(datos)); }
+  catch(e){ avisar('No se pudo guardar: el teléfono no dejó espacio.'); }
+}
+const actual = () => datos.listas.find(l => l.id === location.hash.slice(1));
+const nombreDe = l => l.nombre.trim() || 'Sin nombre';
+
+/* ---------- Mensajes y deshacer ---------- */
+let reloj;
+function avisar(texto, antes){
+  $('mensaje').firstElementChild.textContent = texto;
+  const b = $('mensaje').lastElementChild;
+  b.hidden = !antes;
+  b.onclick = () => { datos = JSON.parse(antes); guardar(); cerrarAviso(); pintar(); };
+  $('mensaje').hidden = false;
+  clearTimeout(reloj); reloj = setTimeout(cerrarAviso, antes ? 7000 : 4000);
+}
+function cerrarAviso(){ clearTimeout(reloj); $('mensaje').hidden = true; }
+const foto = () => JSON.stringify(datos);
+
+/* ---------- Pintar ---------- */
+function crear(etiqueta, clase, texto){
+  const e = document.createElement(etiqueta);
+  if(clase) e.className = clase;
+  if(texto != null) e.textContent = texto;
+  if(etiqueta === 'button') e.type = 'button';
+  return e;
+}
+function boton(clase, svg, etiqueta){ const b = crear('button', clase); b.innerHTML = svg; b.setAttribute('aria-label', etiqueta); return b; }
+
+function pintar(){
+  const l = actual();
+  $('inicio').hidden = !!l; $('detalle').hidden = !l;
+  if(l) pintarDetalle(l); else pintarInicio();
+  const oscuro = matchMedia('(prefers-color-scheme:dark)').matches;
+  document.querySelector('meta[name=theme-color]').content = l ? l.color : oscuro ? '#161513' : '#f3f2ef';
+  document.body.style.background = l && !oscuro ? l.color : '';
+}
+function pintarInicio(){
+  if(datos.listas.length < 2) ordenando = false;
+  const caja = $('listas'); caja.textContent = '';
+  datos.listas.forEach(l => {
+    const fila = crear('div','lista'); fila.dataset.id = l.id; fila.style.setProperty('--c', l.color);
+    const abrir = crear('button','abrir');
+    const hechas = l.tareas.filter(t => t.hecha).length;
+    abrir.append(crear('span','nombre',nombreDe(l)), crear('span','cuenta', l.tareas.length ? hechas+' de '+l.tareas.length : 'Vacía'));
+    abrir.onclick = () => { if(!ordenando) abrirLista(l.id); };
+    fila.append(abrir);
+    if(ordenando) fila.append(boton('asa', ASA, 'Mover '+nombreDe(l)));
+    caja.append(fila);
+  });
+  $('sinListas').hidden = datos.listas.length > 0;
+  $('ordenar').hidden = datos.listas.length < 2;
+  $('ordenar').textContent = ordenando ? 'Listo' : 'Ordenar';
+  $('exportar').hidden = !datos.listas.length;
+}
+function pintarDetalle(l){
+  $('detalle').style.setProperty('--c', l.color);
+  $('titulo').textContent = editando ? 'Editar lista' : nombreDe(l);
+  $('editar').textContent = editando ? 'Listo' : 'Editar';
+  $('alta').hidden = editando; $('pieTareas').hidden = editando;
+  $('ajustes').hidden = !editando; $('borrarLista').hidden = !editando;
+  $('sinTareas').hidden = editando || l.tareas.length > 0;
+  $('limpiar').disabled = !l.tareas.some(t => t.hecha);
+  if(editando){
+    if(document.activeElement !== $('nombre')) $('nombre').value = l.nombre;
+    $('colores').textContent = '';
+    COLORES.forEach(([n,c]) => {
+      const b = boton('', PALOMA, n); b.style.setProperty('--m', c);
+      b.setAttribute('role','radio'); b.setAttribute('aria-checked', c===l.color);
+      b.onclick = () => { l.color = c; guardar(); pintar(); };
+      $('colores').append(b);
+    });
+  }
+  const caja = $('tareas'); caja.textContent = '';
+  l.tareas.forEach(t => caja.append(editando ? filaEditable(l,t) : tarjeta(l,t)));
+  if(editando) caja.querySelectorAll('textarea').forEach(ajustarAlto);
+}
+function tarjeta(l,t){
+  const b = crear('button','tarea'); b.dataset.id = t.id;
+  b.setAttribute('role','checkbox'); b.setAttribute('aria-checked', t.hecha);
+  const c = crear('span','caja'); c.innerHTML = PALOMA;
+  b.append(c, crear('span','que',t.texto));
+  b.onclick = () => {                 // cambia solo esta tarjeta, sin repintar todo
+    t.hecha = !t.hecha; guardar();
+    b.setAttribute('aria-checked', t.hecha);
+    $('limpiar').disabled = !l.tareas.some(x => x.hecha);
+  };
+  return b;
+}
+function filaEditable(l,t){
+  const fila = crear('div','tarea fila'); fila.dataset.id = t.id;
+  const campo = crear('textarea'); campo.rows = 1; campo.value = t.texto;
+  campo.setAttribute('aria-label','Texto de la tarea'); campo.setAttribute('enterkeyhint','done');
+  campo.oninput = () => { if(campo.value.trim()){ t.texto = campo.value.replace(/\s*\n\s*/g,' ').trim(); guardar(); } ajustarAlto(campo); };
+  campo.onkeydown = e => { if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); campo.blur(); } };
+  campo.onblur = () => { campo.value = t.texto; ajustarAlto(campo); };
+  const x = boton('quitar', EQUIS, 'Borrar '+t.texto);
+  x.onclick = () => { const antes = foto(); l.tareas = l.tareas.filter(o => o !== t); guardar(); pintar(); avisar('Tarea borrada', antes); };
+  fila.append(boton('asa', ASA, 'Mover '+t.texto), campo, x);
+  return fila;
+}
+function ajustarAlto(c){ c.style.height = 'auto'; c.style.height = c.scrollHeight + 'px'; }
+
+/* ---------- Navegación (el botón "atrás" de Android también funciona) ---------- */
+function abrirLista(id){ vineDeInicio = true; location.hash = id; }
+function irAInicio(){
+  if(vineDeInicio) history.back();
+  else { history.replaceState(null,'',location.pathname+location.search); alNavegar(); }
+}
+function alNavegar(){
+  // una lista nueva que se dejó sin nombre y sin tareas no se conserva
+  const n = datos.listas.length, l = actual();
+  datos.listas = datos.listas.filter(x => x === l || x.nombre.trim() || x.tareas.length);
+  if(datos.listas.length !== n) guardar();
+  if(!l){ editando = false; vineDeInicio = false; }
+  $('nuevaTarea').value = '';
+  pintar();
+  $('detalle').querySelector('.rollo').scrollTop = 0;
+}
+addEventListener('hashchange', () => { if(!recienCreada) { editando = false; alNavegar(); } recienCreada = false; });
+let recienCreada = false;
+
+/* ---------- Acciones ---------- */
+$('volver').onclick = irAInicio;
+$('ordenar').onclick = () => { ordenando = !ordenando; pintar(); };
+$('editar').onclick = () => { editando = !editando; cerrarAviso(); pintar(); };
+$('nueva').onclick = () => {
+  const usados = datos.listas.map(l => l.color);
+  const veces = c => usados.filter(u => u===c).length;
+  const color = COLORES.map(c => c[1]).reduce((a,b) => veces(b) < veces(a) ? b : a);
+  const l = {id:nuevoId(), nombre:'', color, tareas:[]};
+  datos.listas.push(l); guardar();
+  ordenando = false; editando = true; recienCreada = true; cerrarAviso();
+  abrirLista(l.id); pintar();
+  $('nombre').focus();                // aquí mismo, para que el iPhone abra el teclado
+};
+$('nombre').oninput = () => { const l = actual(); if(l){ l.nombre = $('nombre').value; guardar(); } };
+$('nombre').onkeydown = e => {
+  if(e.key!=='Enter' || e.isComposing) return;
+  e.preventDefault(); editando = false; pintar(); $('nuevaTarea').focus();
+};
+function agregar(textos){
+  const l = actual(); if(!l) return;
+  textos = textos.map(t => t.trim()).filter(Boolean); if(!textos.length) return;
+  textos.forEach(texto => l.tareas.push({id:nuevoId(), texto, hecha:false}));
+  guardar(); pintar();
+  const r = $('detalle').querySelector('.rollo'); r.scrollTop = r.scrollHeight;
+}
+$('alta').firstElementChild.onsubmit = e => {
+  e.preventDefault(); agregar([$('nuevaTarea').value]); $('nuevaTarea').value = ''; $('nuevaTarea').focus();
+};
+$('alta').querySelector('button').onpointerdown = e => e.preventDefault();   // no cerrar el teclado
+$('nuevaTarea').onpaste = e => {      // pegar varios renglones = varias tareas
+  const t = (e.clipboardData || {getData:()=>''}).getData('text');
+  if(/\n/.test(t.trim())){ e.preventDefault(); agregar(t.split(/\r?\n/)); }
+};
+$('limpiar').onclick = () => {
+  const l = actual(), antes = foto(), n = l.tareas.filter(t => t.hecha).length;
+  l.tareas.forEach(t => t.hecha = false); guardar(); pintar();
+  avisar(n===1 ? '1 tarea des-seleccionada' : n+' tareas des-seleccionadas', antes);
+};
+$('borrarLista').onclick = () => {
+  const l = actual(), antes = foto();
+  datos.listas = datos.listas.filter(x => x !== l); guardar();
+  irAInicio(); avisar('Lista «'+nombreDe(l)+'» borrada', antes);
+};
+
+/* ---------- Arrastrar para ordenar ---------- */
+function ordenable(caja, alSoltar){
+  const rollo = caja.closest('.rollo');
+  const terminar = () => alSoltar([...caja.children].map(f => f.dataset.id));
+  caja.addEventListener('pointerdown', e => {
+    const asa = e.target.closest('.asa'); if(!asa || e.button) return;
+    e.preventDefault();
+    if(document.activeElement) document.activeElement.blur();
+    const fila = asa.parentElement, agarre = e.clientY - fila.getBoundingClientRect().top;
+    let y = e.clientY, corrido = 0, vivo = true;
+    fila.classList.add('arrastrada');
+    const mitad = f => { const r = f.getBoundingClientRect(); return r.top + r.height/2; };
+    const colocar = () => {
+      const natural = fila.getBoundingClientRect().top - corrido;
+      corrido = y - agarre - natural; fila.style.transform = 'translateY('+corrido+'px)';
+    };
+    const acomodar = () => {
+      colocar();
+      // se mueven las vecinas y no la fila arrastrada, para no perder el dedo
+      let v;
+      while((v = fila.previousElementSibling) && mitad(fila) < mitad(v)){ caja.insertBefore(v, fila.nextSibling); colocar(); }
+      while((v = fila.nextElementSibling) && mitad(fila) > mitad(v)){ caja.insertBefore(v, fila); colocar(); }
+    };
+    const cuadro = () => {
+      if(!vivo) return;
+      const r = rollo.getBoundingClientRect();
+      const d = y < r.top+50 ? -7 : y > r.bottom-50 ? 7 : 0;
+      if(d){ const s = rollo.scrollTop; rollo.scrollTop += d; if(rollo.scrollTop !== s) acomodar(); }
+      requestAnimationFrame(cuadro);
+    };
+    const mover = ev => { if(ev.pointerId===e.pointerId){ y = ev.clientY; acomodar(); } };
+    const soltar = ev => {
+      if(ev.pointerId!==e.pointerId) return;
+      vivo = false; removeEventListener('pointermove',mover); removeEventListener('pointerup',soltar); removeEventListener('pointercancel',soltar);
+      fila.classList.remove('arrastrada'); fila.style.transform = ''; terminar();
+    };
+    addEventListener('pointermove',mover); addEventListener('pointerup',soltar); addEventListener('pointercancel',soltar);
+    requestAnimationFrame(cuadro);
+  });
+  caja.addEventListener('keydown', e => {
+    const asa = e.target.closest('.asa'); if(!asa) return;
+    const f = asa.parentElement, v = e.key==='ArrowUp' ? f.previousElementSibling : e.key==='ArrowDown' ? f.nextElementSibling : null;
+    if(!v) return;
+    e.preventDefault(); caja.insertBefore(v, e.key==='ArrowUp' ? f.nextSibling : f); terminar();
+  });
+}
+const segun = (arreglo, ids) => arreglo.sort((a,b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+ordenable($('listas'), ids => { segun(datos.listas, ids); guardar(); });
+ordenable($('tareas'), ids => { const l = actual(); if(l){ segun(l.tareas, ids); guardar(); } });
+
+/* ---------- Respaldo ---------- */
+$('exportar').onclick = async () => {
+  const h = new Date(), dos = n => String(n).padStart(2,'0');
+  const nombre = 'listas-'+h.getFullYear()+'-'+dos(h.getMonth()+1)+'-'+dos(h.getDate())+'.txt';
+  const archivo = new File([JSON.stringify({app:'listas', version:1, listas:datos.listas}, null, 1)], nombre, {type:'text/plain'});
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[archivo]})){
+    try{ await navigator.share({files:[archivo]}); return; }
+    catch(e){ if(e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(archivo); a.download = nombre;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+let porCargar = null;
+$('importar').onclick = () => $('archivo').click();
+$('archivo').onchange = async () => {
+  const f = $('archivo').files[0]; if(!f) return;
+  let d = null; try{ d = limpiarDatos(JSON.parse(await f.text())); }catch(e){}
+  $('archivo').value = '';
+  if(!d || !d.listas.length) return avisar('Ese archivo no es un respaldo de Listas.');
+  porCargar = d;
+  if(!datos.listas.length) return cargar(true);
+  $('textoImportar').textContent = 'El respaldo trae '+(d.listas.length===1 ? '1 lista' : d.listas.length+' listas')+': '+d.listas.map(nombreDe).join(', ')+'.';
+  $('hojaImportar').hidden = false;
+};
+function cargar(reemplazar){
+  const antes = foto(), d = porCargar; porCargar = null; $('hojaImportar').hidden = true;
+  if(reemplazar) datos = d;
+  else {                              // las que ya están idénticas no se duplican
+    const huella = l => JSON.stringify([l.nombre, l.color, l.tareas.map(t => [t.texto,t.hecha])]);
+    const tengo = new Set(datos.listas.map(huella));
+    d.listas.filter(l => !tengo.has(huella(l))).forEach(l => {
+      l.id = nuevoId(); l.tareas.forEach(t => t.id = nuevoId()); datos.listas.push(l);
+    });
+  }
+  guardar(); pintar(); avisar('Respaldo cargado', antes);
+}
+$('impAgregar').onclick = () => cargar(false);
+$('impReemplazar').onclick = () => cargar(true);
+$('impCancelar').onclick = () => { porCargar = null; $('hojaImportar').hidden = true; };
+
+/* ---------- Teclado en pantalla: la app ocupa solo lo que queda visible ---------- */
+if(window.visualViewport){
+  const vv = visualViewport;
+  const medir = () => {
+    const teclado = innerHeight - vv.height > 120 && vv.scale < 1.05;
+    ['inicio','detalle'].forEach(id => { $(id).style.height = teclado ? vv.height+'px' : ''; $(id).style.top = teclado ? vv.offsetTop+'px' : ''; });
+    $('pieTareas').style.display = teclado ? 'none' : '';
+  };
+  vv.addEventListener('resize', medir); vv.addEventListener('scroll', medir);
+}
+
+/* ---------- Instalación y uso sin internet ---------- */
+const instalada = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+if(!instalada && esIOS){
+  $('instalar').textContent = 'Para instalarla: toca Compartir y luego «Agregar a inicio». Crea tus listas ya dentro de la app instalada, porque las que hagas aquí en el navegador no se pasan.';
+  $('instalar').hidden = false;
+}
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  const b = crear('button','','Instalar en este teléfono');
+  b.onclick = () => { e.prompt(); $('instalar').hidden = true; };
+  $('instalar').textContent = 'Instálala para abrirla con su ícono, también sin internet.';
+  $('instalar').append(b); $('instalar').hidden = false;
+});
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.ready.then(() => {
+    if(!localStorage.getItem('listas.sinred')){ localStorage.setItem('listas.sinred','1'); avisar('Lista para usarse sin internet'); }
+  }).catch(() => {});
+}
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+addEventListener('storage', e => { if(e.key === CLAVE){ datos = leer(); pintar(); } });
+matchMedia('(prefers-color-scheme:dark)').addEventListener && matchMedia('(prefers-color-scheme:dark)').addEventListener('change', pintar);
+alNavegar();
+})();
+</script>
+</body>
+</html>
